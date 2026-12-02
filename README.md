@@ -1,6 +1,6 @@
 # opencode-rex-notify
 
-Detailed desktop notification banners for [OpenCode](https://opencode.ai) running inside [Rex](https://www.superlogical.com).
+Detailed desktop notification banners and clean tab titles for [OpenCode](https://opencode.ai) running inside [Rex](https://www.superlogical.com).
 
 Out of the box, OpenCode in Rex shows only a status dot and no banner. Even in terminals where banners work, they only say "Session done". With this setup, each banner says what happened:
 
@@ -50,6 +50,18 @@ OpenCode draws its interface with OpenTUI, which picks a notification escape seq
 4. Restart OpenCode from a new Rex tab so it picks up the variable.
 
 Also make sure **System Settings → Notifications → Rex** allows banners.
+
+## Drop the "OC | " title prefix
+
+OpenCode hardcodes `OC | ` in front of the session title it sets as the terminal title, which Rex shows on every tab. Turn OpenCode's own title off in `cli.json` and this plugin sets the plain session title instead:
+
+```json
+{
+  "terminal": { "title": false }
+}
+```
+
+To keep OpenCode's title, leave that out and pass `{ "title": false }` as the plugin's options.
 
 Works well alongside [opencode-rex-status](https://github.com/martinmiglio/opencode-rex-status), which keeps finished sessions flagged in Rex's sidebar.
 

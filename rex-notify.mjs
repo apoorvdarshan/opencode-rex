@@ -122,9 +122,38 @@ export default {
       context.data.on("form.cancelled", (event) => asked.delete(event.data.id)),
     ]
 
+    // OpenCode hardcodes an "OC | " prefix on the terminal title. With "terminal": { "title": false }
+    // in cli.json it stops setting a title, and this keeps the plain session title instead.
+    let titleTimer
+    if (context.options?.title !== false && typeof context.renderer?.setTerminalTitle === "function") {
+      let last
+      const sync = () => {
+        try {
+          if (context.renderer.isDestroyed) return
+          const route = context.ui.router.current()
+          let next = "OpenCode"
+          if (route.type === "session") {
+            const raw = context.data.session.get(route.sessionID)?.title
+            const text = oneLine(raw)
+            if (text && !/^(New|Child) session - \d{4}-/.test(text)) next = text.length > 60 ? text.slice(0, 59) + "…" : text
+          } else if (route.type === "plugin" && route.name) {
+            next = route.name
+          }
+          if (next === last) return
+          last = next
+          context.renderer.setTerminalTitle(next)
+        } catch {
+          // A title update must never break the TUI.
+        }
+      }
+      sync()
+      titleTimer = setInterval(sync, 1000)
+    }
+
     return () => {
       for (const cleanup of cleanups) cleanup()
       for (const timer of timers) clearTimeout(timer)
+      if (titleTimer) clearInterval(titleTimer)
     }
   },
 }
