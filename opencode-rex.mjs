@@ -53,9 +53,9 @@ export default {
       return oneLine(context.data.session.get(root ?? sessionID)?.title) || "OpenCode"
     }
 
-    function notify(sessionID, message, sound) {
+    function notify(sessionID, icon, message, sound) {
       context.attention
-        .notify({ title: title(sessionID), message, notification: { when: "blurred" }, sound: { name: sound } })
+        .notify({ title: `${icon} ${title(sessionID)}`, message, notification: { when: "blurred" }, sound: { name: sound } })
         .catch(() => {})
     }
 
@@ -89,7 +89,7 @@ export default {
         later(() => {
           if (context.data.session.status(sessionID) === "running") return
           const preview = oneLine(lastAssistantText(context, sessionID))
-          notify(sessionID, preview ? `✓ ${preview}` : "✓ Done", "done")
+          notify(sessionID, "✓", preview || "Done", "done")
         })
       }),
       context.data.on("session.execution.failed", (event) => {
@@ -99,7 +99,7 @@ export default {
         finished.add(sessionID)
         const type = event.data.error?.type
         if (type === "provider.free-limit" || type === "provider.go-limit") return
-        notify(sessionID, `✗ Failed: ${oneLine(event.data.error?.message) || "unknown error"}`, "error")
+        notify(sessionID, "✗", `Failed: ${oneLine(event.data.error?.message) || "unknown error"}`, "error")
       }),
       context.data.on("permission.asked", (event) => {
         const data = event.data
@@ -109,14 +109,14 @@ export default {
           oneLine(data.message) ||
           [data.action, ...(data.resources ?? [])].filter(Boolean).map(oneLine).join(" ") ||
           "a tool call"
-        notify(data.sessionID, `⚠ Permission needed: ${what}`, "permission")
+        notify(data.sessionID, "⚠", `Permission needed: ${what}`, "permission")
       }),
       context.data.on("permission.replied", (event) => asked.delete(event.data.requestID)),
       context.data.on("form.created", (event) => {
         const form = event.data.form
         if (asked.has(form.id) || !owns(form.sessionID)) return
         asked.add(form.id)
-        notify(form.sessionID, `? ${oneLine(form.title) || "Question needs an answer"}`, "question")
+        notify(form.sessionID, "?", oneLine(form.title) || "Question needs an answer", "question")
       }),
       context.data.on("form.replied", (event) => asked.delete(event.data.id)),
       context.data.on("form.cancelled", (event) => asked.delete(event.data.id)),

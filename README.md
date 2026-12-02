@@ -6,10 +6,10 @@ Out of the box, OpenCode in Rex shows only a status dot and no banner. Even in t
 
 | Event | Title | Body |
 | --- | --- | --- |
-| Session finished | Session title | `✓` and the start of the last reply |
-| Session failed | Session title | `✗ Failed:` and the error message |
-| Permission requested | Session title | `⚠ Permission needed:` and the action and target |
-| Question asked | Session title | `?` and the question |
+| Session finished | `✓` and the session title | The start of the last reply |
+| Session failed | `✗` and the session title | `Failed:` and the error message |
+| Permission requested | `⚠` and the session title | `Permission needed:` and the action and target |
+| Question asked | `?` and the session title | The question |
 
 Banners appear only while the OpenCode pane is unfocused. They follow your `attention.notifications` and `attention.sound` settings. Only the OpenCode window showing a session notifies about it, so two windows on a shared server don't both show a banner.
 
