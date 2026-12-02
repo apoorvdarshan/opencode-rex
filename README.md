@@ -54,3 +54,7 @@ Also make sure **System Settings → Notifications → Rex** allows banners.
 Works well alongside [opencode-rex-status](https://github.com/martinmiglio/opencode-rex-status), which keeps finished sessions flagged in Rex's sidebar.
 
 Requires OpenCode 2.2 or later.
+
+## License
+
+MIT
