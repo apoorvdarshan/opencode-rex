@@ -1,7 +1,7 @@
-// Replaces OpenCode's built-in notifier (disable it with "-opencode.notifications" in cli.json)
-// with banners that say what happened: the session title plus a preview of the reply,
-// the error, the permission being asked for, or the question waiting for an answer.
-// Uses OpenCode's own attention API, so attention.notifications / attention.sound still apply
+// OpenCode in Rex: detailed notification banners and clean tab titles.
+// Banners replace OpenCode's built-in notifier (disable it with "-opencode.notifications" in cli.json):
+// session title plus a preview of the reply, the error, the permission asked for, or the question.
+// They use OpenCode's attention API, so attention.notifications / attention.sound still apply
 // and banners only appear while the terminal pane is not focused.
 
 const SETTLE_MS = 250
@@ -24,7 +24,7 @@ function lastAssistantText(context, sessionID) {
 }
 
 export default {
-  id: "rex.notify",
+  id: "opencode.rex",
   setup(context) {
     if (typeof context.attention?.notify !== "function") return
 

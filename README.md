@@ -1,4 +1,4 @@
-# opencode-rex-notify
+# opencode-rex
 
 Detailed desktop notification banners and clean tab titles for [OpenCode](https://opencode.ai) running inside [Rex](https://www.superlogical.com).
 
@@ -30,7 +30,7 @@ OpenCode draws its interface with OpenTUI, which picks a notification escape seq
 2. Clone the plugin:
 
    ```sh
-   git clone https://github.com/apoorvdarshan/opencode-rex-notify ~/.config/opencode/tui-plugins/opencode-rex-notify
+   git clone https://github.com/apoorvdarshan/opencode-rex ~/.config/opencode/tui-plugins/opencode-rex
    ```
 
 3. Add it to `~/.config/opencode/cli.json` and turn off the built-in notifier so you don't get two banners:
@@ -39,7 +39,7 @@ OpenCode draws its interface with OpenTUI, which picks a notification escape seq
    {
      "attention": { "notifications": true },
      "plugins": [
-       "./tui-plugins/opencode-rex-notify",
+       "./tui-plugins/opencode-rex",
        "-opencode.notifications"
      ]
    }
