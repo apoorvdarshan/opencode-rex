@@ -1,0 +1,56 @@
+# opencode-rex-notify
+
+Detailed desktop notification banners for [OpenCode](https://opencode.ai) running inside [Rex](https://www.superlogical.com).
+
+Out of the box, OpenCode in Rex shows only a status dot and no banner. Even in terminals where banners work, they only say "Session done". With this setup, each banner says what happened:
+
+| Event | Title | Body |
+| --- | --- | --- |
+| Session finished | Session title | `✓` and the start of the last reply |
+| Session failed | Session title | `✗ Failed:` and the error message |
+| Permission requested | Session title | `⚠ Permission needed:` and the action and target |
+| Question asked | Session title | `?` and the question |
+
+Banners appear only while the OpenCode pane is unfocused. They follow your `attention.notifications` and `attention.sound` settings. Only the OpenCode window showing a session notifies about it, so two windows on a shared server don't both show a banner.
+
+## Why OpenCode shows no banners in Rex
+
+OpenCode draws its interface with OpenTUI, which picks a notification escape sequence (OSC 9, 777 or 99) based on the terminal it detects. Rex reports itself as `xterm-256color` with `TERM_PROGRAM=rex`, which OpenTUI doesn't recognize, so it picks none and drops every notification. Only the OSC 7501 program status gets through, and Rex shows that as a dot.
+
+## Install
+
+1. Make OpenTUI send notifications in Rex. Add this to `~/.zshrc` (or your shell's equivalent):
+
+   ```sh
+   [[ "$TERM_PROGRAM" == "rex" ]] && export OPENTUI_NOTIFICATION_PROTOCOL=osc777
+   ```
+
+   OSC 777 sends the title and body separately. If your Rex version doesn't show OSC 777 banners, use `osc9`, which puts everything on one line as `Title: body`.
+
+2. Clone the plugin:
+
+   ```sh
+   git clone https://github.com/apoorvdarshan/opencode-rex-notify ~/.config/opencode/tui-plugins/opencode-rex-notify
+   ```
+
+3. Add it to `~/.config/opencode/cli.json` and turn off the built-in notifier so you don't get two banners:
+
+   ```json
+   {
+     "attention": { "notifications": true },
+     "plugins": [
+       "./tui-plugins/opencode-rex-notify",
+       "-opencode.notifications"
+     ]
+   }
+   ```
+
+   Point `plugins` at the folder, not at the `.mjs` file.
+
+4. Restart OpenCode from a new Rex tab so it picks up the variable.
+
+Also make sure **System Settings → Notifications → Rex** allows banners.
+
+Works well alongside [opencode-rex-status](https://github.com/martinmiglio/opencode-rex-status), which keeps finished sessions flagged in Rex's sidebar.
+
+Requires OpenCode 2.2 or later.

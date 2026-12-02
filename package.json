@@ -1,0 +1,8 @@
+{
+  "name": "opencode-rex-notify",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tui": "./rex-notify.mjs"
+  }
+}
