@@ -1,10 +1,8 @@
-// OpenCode in Rex: detailed notification banners, clean tab titles, and sidebar done/error status.
+// OpenCode in Rex: detailed notification banners and clean tab titles.
 // Banners replace OpenCode's built-in notifier (disable it with "-opencode.notifications" in cli.json):
 // session title plus a preview of the reply, the error, the permission asked for, or the question.
 // They use OpenCode's attention API, so attention.notifications / attention.sound still apply
 // and banners only appear while the terminal pane is not focused.
-
-import rexStatus from "./rex-status.mjs"
 
 const SETTLE_MS = 250
 
@@ -28,9 +26,7 @@ function lastAssistantText(context, sessionID) {
 export default {
   id: "opencode.rex",
   setup(context) {
-    // Sidebar status (done/error flags) runs on its own; turn it off with { "status": false }.
-    const stopStatus = context.options?.status === false ? undefined : rexStatus.setup(context)
-    if (typeof context.attention?.notify !== "function") return stopStatus
+    if (typeof context.attention?.notify !== "function") return
 
     const finished = new Set()
     const asked = new Set()
@@ -158,7 +154,6 @@ export default {
       for (const cleanup of cleanups) cleanup()
       for (const timer of timers) clearTimeout(timer)
       if (titleTimer) clearInterval(titleTimer)
-      stopStatus?.()
     }
   },
 }

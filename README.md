@@ -1,6 +1,6 @@
 # opencode-rex
 
-Detailed desktop notification banners, clean tab titles, and sidebar done/error status for [OpenCode](https://opencode.ai) running inside [Rex](https://www.superlogical.com).
+Detailed desktop notification banners and clean tab titles for [OpenCode](https://opencode.ai) running inside [Rex](https://www.superlogical.com).
 
 Out of the box, OpenCode in Rex shows only a status dot and no banner. Even in terminals where banners work, they only say "Session done". With this setup, each banner says what happened:
 
@@ -63,13 +63,7 @@ OpenCode hardcodes `OC | ` in front of the session title it sets as the terminal
 
 To keep OpenCode's title, leave that out and pass `{ "title": false }` as the plugin's options.
 
-## Sidebar status
-
-OpenCode reports working and blocked sessions to Rex over [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status), but never done or error. This plugin adds both, so a session that finishes in a background tab stays flagged in Rex's sidebar until you come back to it. A done status carries a short preview of the reply; a failure just says "Session failed".
-
-It runs only inside Rex (when `REX_SESSION` is set). Pass `{ "force": true }` as the plugin's options to run it anyway, or `{ "status": false }` to turn it off.
-
-This part is adapted from [opencode-rex-status](https://github.com/martinmiglio/opencode-rex-status) by Martin Miglio (MIT). If you used that plugin, remove it from `cli.json` so the status isn't reported twice.
+Works well alongside [opencode-rex-status](https://github.com/martinmiglio/opencode-rex-status), which keeps finished sessions flagged in Rex's sidebar.
 
 Requires OpenCode 2.2 or later.
 
