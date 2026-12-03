@@ -7,7 +7,7 @@ Out of the box, OpenCode in Rex shows only a status dot and no notification. Wit
 | Event | Notification | From |
 | --- | --- | --- |
 | Session finished | `opencode - Done`, the session title, and a plain-text preview of the reply | Rex (Program Activity) |
-| Session failed | `opencode - Error`, the session title, and "Session failed" | Rex (Program Activity) |
+| Session failed | Rex's error notification with the session title and "Session failed" | Rex (Program Activity) |
 | Permission requested | `⚠️` and the session title, then `Permission needed:` and the action and target | This plugin |
 | Question asked | `❓` and the session title, then the question | This plugin |
 
