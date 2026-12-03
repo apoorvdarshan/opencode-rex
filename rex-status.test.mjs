@@ -69,11 +69,25 @@ function harness(extra = []) {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 300))
 
 test("does nothing outside Rex", () => {
-  const previous = process.env.REX_SESSION
-  delete process.env.REX_SESSION
+  const keys = ["REX_SESSION", "REX_BLOCK", "TERM_PROGRAM"]
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
+  for (const key of keys) delete process.env[key]
   try {
     const h = harness()
     assert.equal(h.cleanup, undefined)
+  } finally {
+    for (const key of keys) if (previous[key] !== undefined) process.env[key] = previous[key]
+  }
+})
+
+test("runs in a Rex pane that sets only REX_BLOCK", () => {
+  const previous = process.env.REX_SESSION
+  delete process.env.REX_SESSION
+  process.env.REX_BLOCK = "block:test"
+  try {
+    const h = harness()
+    assert.equal(typeof h.cleanup, "function")
+    h.cleanup()
   } finally {
     process.env.REX_SESSION = previous
   }
