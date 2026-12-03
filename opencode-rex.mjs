@@ -1,9 +1,8 @@
-// OpenCode in Rex: permission and question banners, clean tab titles, and done/error status.
-// Done and error reach Rex as program status, and Rex's own Program Activity notification shows them.
-// Banners replace OpenCode's built-in notifier (disable it with "-opencode.notifications" in cli.json)
-// for what Rex can't see: the permission asked for, or the question.
-// They use OpenCode's attention API, so attention.notifications / attention.sound still apply
-// and banners only appear while the terminal pane is not focused.
+// OpenCode in Rex: done/error status and clean tab titles.
+// OpenCode already reports working and blocked (waiting for permission or an answer) to Rex over
+// OSC 7501; this adds done and error. Rex's own Program Activity notifications then cover every
+// state, so this plugin sends no banners. Keep "-opencode.notifications" in cli.json so OpenCode's
+// built-in notifier doesn't add a second one.
 
 import rexStatus from "./rex-status.mjs"
 
@@ -20,58 +19,6 @@ export default {
   setup(context) {
     // Sidebar status (done/error flags) runs on its own; turn it off with { "status": false }.
     const stopStatus = context.options?.status === false ? undefined : rexStatus.setup(context)
-    if (typeof context.attention?.notify !== "function") return stopStatus
-
-    const asked = new Set()
-
-    function rootOf(sessionID) {
-      if (!sessionID || !context.data.session.get(sessionID)) return undefined
-      return context.data.session.root(sessionID)
-    }
-
-    // Every TUI on a shared server sees every session; only notify for the session this TUI
-    // shows (or its open tabs) so one event doesn't banner from every OpenCode window.
-    function owns(sessionID) {
-      const rootID = rootOf(sessionID)
-      if (!rootID) return false
-      const route = context.ui.router.current()
-      if (route.type === "session" && rootOf(route.sessionID) === rootID) return true
-      const tabs = context.ui.tabs
-      return tabs?.enabled?.() === true && tabs.list().some((tab) => tab.sessionID === rootID)
-    }
-
-    function title(sessionID) {
-      const root = rootOf(sessionID)
-      return oneLine(context.data.session.get(root ?? sessionID)?.title) || "OpenCode"
-    }
-
-    function notify(sessionID, icon, message, sound) {
-      context.attention
-        .notify({ title: `${icon} ${title(sessionID)}`, message, notification: { when: "blurred" }, sound: { name: sound } })
-        .catch(() => {})
-    }
-
-    const cleanups = [
-      context.data.on("permission.asked", (event) => {
-        const data = event.data
-        if (asked.has(data.id) || !owns(data.sessionID)) return
-        asked.add(data.id)
-        const what =
-          oneLine(data.message) ||
-          [data.action, ...(data.resources ?? [])].filter(Boolean).map(oneLine).join(" ") ||
-          "a tool call"
-        notify(data.sessionID, "⚠️", `Permission needed: ${what}`, "permission")
-      }),
-      context.data.on("permission.replied", (event) => asked.delete(event.data.requestID)),
-      context.data.on("form.created", (event) => {
-        const form = event.data.form
-        if (asked.has(form.id) || !owns(form.sessionID)) return
-        asked.add(form.id)
-        notify(form.sessionID, "❓", oneLine(form.title) || "Question needs an answer", "question")
-      }),
-      context.data.on("form.replied", (event) => asked.delete(event.data.id)),
-      context.data.on("form.cancelled", (event) => asked.delete(event.data.id)),
-    ]
 
     // OpenCode hardcodes an "OC | " prefix on the terminal title. With "terminal": { "title": false }
     // in cli.json it stops setting a title, and this keeps the plain session title instead.
@@ -102,7 +49,6 @@ export default {
     }
 
     return () => {
-      for (const cleanup of cleanups) cleanup()
       if (titleTimer) clearInterval(titleTimer)
       stopStatus?.()
     }
