@@ -8,7 +8,7 @@ import { createHash } from "node:crypto"
 
 const APP = "opencode"
 const SETTLE_MS = 250
-const PREVIEW_BYTES = 120
+const PREVIEW_BYTES = 250
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 
@@ -27,6 +27,13 @@ function clip(input, bytes) {
   const encoded = encoder.encode(text)
   if (encoded.byteLength <= bytes) return text
   return decoder.decode(encoded.subarray(0, bytes - 3)).replace(/\uFFFD+$/, "") + "…"
+}
+
+// Notifications show plain text, so drop code blocks and markdown marks from the preview.
+function plain(input) {
+  return (input ?? "")
+    .replace(/```[\s\S]*?```/g, " [code] ")
+    .replace(/[`*_#>]+/g, "")
 }
 
 function lastAssistantText(context, sessionID) {
@@ -158,7 +165,7 @@ export default {
       context.data.on("session.execution.succeeded", (event) => {
         const sessionID = event.data.sessionID
         if (!isRoot(sessionID) || !owns(sessionID) || hasRunningChild(sessionID)) return
-        finish(sessionID, "done", clip(lastAssistantText(context, sessionID), PREVIEW_BYTES) ?? "Session done")
+        finish(sessionID, "done", clip(plain(lastAssistantText(context, sessionID)), PREVIEW_BYTES) ?? "Session done")
       }),
       context.data.on("session.execution.failed", (event) => {
         const sessionID = event.data.sessionID

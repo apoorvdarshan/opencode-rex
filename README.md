@@ -1,15 +1,17 @@
 # opencode-rex
 
-Detailed desktop notification banners, clean tab titles, and sidebar done/error status for [OpenCode](https://opencode.ai) running inside [Rex](https://www.superlogical.com).
+Done/error status, permission and question banners, and clean tab titles for [OpenCode](https://opencode.ai) running inside [Rex](https://www.superlogical.com).
 
-Out of the box, OpenCode in Rex shows only a status dot and no banner. Even in terminals where banners work, they only say "Session done". With this setup, each banner says what happened:
+Out of the box, OpenCode in Rex shows only a status dot and no notification. With this plugin:
 
-| Event | Title | Body |
+| Event | Notification | From |
 | --- | --- | --- |
-| Session finished | `✅` and the session title | The start of the last reply |
-| Session failed | `❌` and the session title | `Failed:` and the error message |
-| Permission requested | `⚠️` and the session title | `Permission needed:` and the action and target |
-| Question asked | `❓` and the session title | The question |
+| Session finished | `opencode - Done`, the session title, and a plain-text preview of the reply | Rex (Program Activity) |
+| Session failed | `opencode - Error`, the session title, and "Session failed" | Rex (Program Activity) |
+| Permission requested | `⚠️` and the session title, then `Permission needed:` and the action and target | This plugin |
+| Question asked | `❓` and the session title, then the question | This plugin |
+
+Finished and failed sessions reach Rex as program status (see [Sidebar status](#sidebar-status)), so Rex's own notification shows them and flags the tab. Turn on **Rex → Settings → Notifications → Program Activity → system notifications** to get them. Rex can't see permission requests or questions, so this plugin sends banners for those.
 
 Banners appear only while the OpenCode pane is unfocused. They follow your `attention.notifications` and `attention.sound` settings. Only the OpenCode window showing a session notifies about it, so two windows on a shared server don't both show a banner.
 
@@ -65,7 +67,7 @@ To keep OpenCode's title, leave that out and pass `{ "title": false }` as the pl
 
 ## Sidebar status
 
-OpenCode reports working and blocked sessions to Rex over [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status), but never done or error. This plugin adds both, so a session that finishes in a background tab stays flagged in Rex's sidebar until you come back to it. A done status carries a short preview of the reply; a failure just says "Session failed".
+OpenCode reports working and blocked sessions to Rex over [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status), but never done or error. This plugin adds both, so a session that finishes in a background tab stays flagged in Rex's sidebar until you come back to it. A done status carries a plain-text preview of the reply (up to 250 bytes); a failure just says "Session failed".
 
 It runs only inside Rex (when `REX_BLOCK` or `REX_SESSION` is set, or `TERM_PROGRAM` is `rex`). Pass `{ "force": true }` as the plugin's options to run it anyway, or `{ "status": false }` to turn it off.
 

@@ -1,12 +1,11 @@
-// OpenCode in Rex: detailed notification banners, clean tab titles, and sidebar done/error status.
-// Banners replace OpenCode's built-in notifier (disable it with "-opencode.notifications" in cli.json):
-// session title plus a preview of the reply, the error, the permission asked for, or the question.
+// OpenCode in Rex: permission and question banners, clean tab titles, and done/error status.
+// Done and error reach Rex as program status, and Rex's own Program Activity notification shows them.
+// Banners replace OpenCode's built-in notifier (disable it with "-opencode.notifications" in cli.json)
+// for what Rex can't see: the permission asked for, or the question.
 // They use OpenCode's attention API, so attention.notifications / attention.sound still apply
 // and banners only appear while the terminal pane is not focused.
 
 import rexStatus from "./rex-status.mjs"
-
-const SETTLE_MS = 250
 
 function oneLine(input) {
   return String(input ?? "")
@@ -16,15 +15,6 @@ function oneLine(input) {
     .trim()
 }
 
-function lastAssistantText(context, sessionID) {
-  const messages = context.data.session.message.list(sessionID) ?? []
-  const message = messages.findLast((item) => item.type === "assistant")
-  return message?.content
-    ?.filter((part) => part.type === "text")
-    .map((part) => part.text)
-    .join(" ")
-}
-
 export default {
   id: "opencode.rex",
   setup(context) {
@@ -32,9 +22,7 @@ export default {
     const stopStatus = context.options?.status === false ? undefined : rexStatus.setup(context)
     if (typeof context.attention?.notify !== "function") return stopStatus
 
-    const finished = new Set()
     const asked = new Set()
-    const timers = new Set()
 
     function rootOf(sessionID) {
       if (!sessionID || !context.data.session.get(sessionID)) return undefined
@@ -63,48 +51,7 @@ export default {
         .catch(() => {})
     }
 
-    function hasRunningChild(sessionID) {
-      return context.data.session
-        .family(sessionID)
-        .some(
-          (child) =>
-            child !== sessionID &&
-            context.data.session.get(child)?.parentID === sessionID &&
-            context.data.session.status(child) === "running",
-        )
-    }
-
-    function later(fn) {
-      const timer = setTimeout(() => {
-        timers.delete(timer)
-        fn()
-      }, SETTLE_MS)
-      timers.add(timer)
-    }
-
     const cleanups = [
-      context.data.on("session.execution.started", (event) => finished.delete(event.data.sessionID)),
-      context.data.on("session.execution.succeeded", (event) => {
-        const sessionID = event.data.sessionID
-        const session = context.data.session.get(sessionID)
-        if (!session || session.parentID || !owns(sessionID) || hasRunningChild(sessionID)) return
-        if (finished.has(sessionID)) return
-        finished.add(sessionID)
-        later(() => {
-          if (context.data.session.status(sessionID) === "running") return
-          const preview = oneLine(lastAssistantText(context, sessionID))
-          notify(sessionID, "✅", preview || "Done", "done")
-        })
-      }),
-      context.data.on("session.execution.failed", (event) => {
-        const sessionID = event.data.sessionID
-        const session = context.data.session.get(sessionID)
-        if (!session || session.parentID || !owns(sessionID) || finished.has(sessionID)) return
-        finished.add(sessionID)
-        const type = event.data.error?.type
-        if (type === "provider.free-limit" || type === "provider.go-limit") return
-        notify(sessionID, "❌", `Failed: ${oneLine(event.data.error?.message) || "unknown error"}`, "error")
-      }),
       context.data.on("permission.asked", (event) => {
         const data = event.data
         if (asked.has(data.id) || !owns(data.sessionID)) return
@@ -156,7 +103,6 @@ export default {
 
     return () => {
       for (const cleanup of cleanups) cleanup()
-      for (const timer of timers) clearTimeout(timer)
       if (titleTimer) clearInterval(titleTimer)
       stopStatus?.()
     }

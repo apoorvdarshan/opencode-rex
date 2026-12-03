@@ -63,6 +63,7 @@ function harness(extra = []) {
     setActive: (id) => (active = id),
     setTabs: (ids) => (tabs = ids),
     setStatus: (id, status) => statuses.set(id, status),
+    setReply: (id, text) => messages.set(id, [{ type: "assistant", content: [{ type: "text", text }] }]),
   }
 }
 
@@ -215,5 +216,15 @@ test("hashes session IDs that are not valid record IDs", async () => {
   await settle()
 
   assert.match(h.reports[0].id, /^ses_[0-9a-f]{16}$/)
+  h.cleanup()
+})
+
+test("done preview is plain text", async () => {
+  const h = harness()
+  h.setReply("root", "Fixed `login.ts` on **main**.")
+  h.dispatch("session.execution.started", { sessionID: "root" })
+  h.dispatch("session.execution.succeeded", { sessionID: "root" })
+  await settle()
+  assert.equal(h.reports[0].message, "Fixed login.ts on main.")
   h.cleanup()
 })
