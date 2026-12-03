@@ -67,7 +67,7 @@ To keep OpenCode's title, leave that out and pass `{ "title": false }` as the pl
 
 OpenCode reports working and blocked sessions to Rex over [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status), but never done or error. This plugin adds both, so a session that finishes in a background tab stays flagged in Rex's sidebar until you come back to it. A done status carries a short preview of the reply; a failure just says "Session failed".
 
-It runs only inside Rex (when `REX_SESSION` is set). Pass `{ "force": true }` as the plugin's options to run it anyway, or `{ "status": false }` to turn it off.
+It runs only inside Rex (when `REX_BLOCK` or `REX_SESSION` is set, or `TERM_PROGRAM` is `rex`). Pass `{ "force": true }` as the plugin's options to run it anyway, or `{ "status": false }` to turn it off.
 
 This part is adapted from [opencode-rex-status](https://github.com/martinmiglio/opencode-rex-status) by Martin Miglio (MIT). If you used that plugin, remove it from `cli.json` so the status isn't reported twice.
 

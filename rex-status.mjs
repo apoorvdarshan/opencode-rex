@@ -40,7 +40,10 @@ function lastAssistantText(context, sessionID) {
 
 function enabled(context) {
   if (typeof context.renderer?.setProgramStatus !== "function") return false
-  return context.options?.force === true || Boolean(process.env.REX_SESSION)
+  if (context.options?.force === true) return true
+  // Rex panes set REX_BLOCK and TERM_PROGRAM=rex; REX_SESSION is only set when you pass one explicitly.
+  const env = process.env
+  return Boolean(env.REX_SESSION || env.REX_BLOCK) || env.TERM_PROGRAM === "rex"
 }
 
 export default {
