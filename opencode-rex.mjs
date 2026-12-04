@@ -1,9 +1,11 @@
-// OpenCode in Rex: done/error status and clean tab titles.
+// OpenCode in Rex: done/error status, session resume and clean tab titles.
 // OpenCode already reports working and blocked (waiting for permission or an answer) to Rex over
 // OSC 7501; this adds done and error. Rex's own Program Activity notifications then cover every
 // state, so this plugin sends no banners. Keep "-opencode.notifications" in cli.json so OpenCode's
 // built-in notifier doesn't add a second one.
+// It also tells Rex how to reopen the session on screen, so OpenCode tabs come back after Rex restarts.
 
+import rexResume from "./rex-resume.mjs"
 import rexStatus from "./rex-status.mjs"
 
 function oneLine(input) {
@@ -19,6 +21,9 @@ export default {
   setup(context) {
     // Sidebar status (done/error flags) runs on its own; turn it off with { "status": false }.
     const stopStatus = context.options?.status === false ? undefined : rexStatus.setup(context)
+
+    // Session resume after the terminal restarts; turn it off with { "resume": false }.
+    const stopResume = context.options?.resume === false ? undefined : rexResume.setup(context)
 
     // OpenCode hardcodes an "OC | " prefix on the terminal title. With "terminal": { "title": false }
     // in cli.json it stops setting a title, and this keeps the plain session title instead.
@@ -50,6 +55,7 @@ export default {
 
     return () => {
       if (titleTimer) clearInterval(titleTimer)
+      stopResume?.()
       stopStatus?.()
     }
   },
