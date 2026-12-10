@@ -1,17 +1,20 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import plugin, { body, command, reportable, sequence } from "./rex-resume.mjs"
+import plugin, { body, command, reportable, sequence, tokenFrom } from "./rex-resume.mjs"
 
 // The token and the two reports below are the examples in the protocol's specification.
 const TOKEN = "dummy-token-replace-me"
 const STASH = Symbol.for("opencode.rex.resume.token")
+const READ_STARTUP = Symbol.for("opencode.rex.resume.readStartup")
 const NOW = 1795543200
 const decoder = new TextDecoder()
 
-function harness(t, { route = { type: "session", sessionID: "ses_root" }, token = TOKEN, fresh = true } = {}) {
+function harness(t, { route = { type: "session", sessionID: "ses_root" }, token = TOKEN, fresh = true, startup } = {}) {
   t.mock.timers.enable({ apis: ["setInterval", "Date"], now: NOW * 1000 })
   if (fresh) delete globalThis[STASH]
+  // Whatever terminal runs the tests, the startup environment holds the token only when asked.
+  globalThis[READ_STARTUP] = () => startup
   // null means the terminal set no token.
   if (token === null) delete process.env.OSC7577_TOKEN
   else process.env.OSC7577_TOKEN = token
@@ -206,6 +209,22 @@ test("stays quiet once the renderer is gone", (t) => {
   h.context.renderer.isDestroyed = true
   h.go({ type: "home" })
   h.tick(10_000)
+  assert.deepEqual(h.sent, [expected("ses_root")])
+  h.cleanup()
+})
+
+test("finds the token in the environment the process started with", () => {
+  const token = "abcdefghijklmnopqrstuv12"
+  assert.equal(tokenFrom(`opencode -s ses_x TERM=xterm OSC7577_TOKEN=${token} HOME=/Users/me`), token)
+  assert.equal(tokenFrom(`opencode OSC7577_TOKEN=${token}`), token)
+  assert.equal(tokenFrom("opencode HOME=/Users/me"), undefined)
+  assert.equal(tokenFrom("opencode XOSC7577_TOKEN=abcdefghijklmnopqrstuv12"), undefined)
+  assert.equal(tokenFrom("opencode OSC7577_TOKEN=short"), undefined)
+  assert.equal(tokenFrom(undefined), undefined)
+})
+
+test("uses the startup environment when OpenCode already removed the token", (t) => {
+  const h = harness(t, { token: null, startup: TOKEN })
   assert.deepEqual(h.sent, [expected("ses_root")])
   h.cleanup()
 })

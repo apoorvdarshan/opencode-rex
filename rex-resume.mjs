@@ -7,11 +7,14 @@
 // https://www.superlogical.com/rex/docs/build/program-resume
 
 import { createHash } from "node:crypto"
+import { execFileSync } from "node:child_process"
 import { closeSync, openSync, writeSync } from "node:fs"
 
 const TOKEN_ENV = "OSC7577_TOKEN"
 const TOKEN = /^[A-Za-z0-9_-]{22,64}$/
 const STASH = Symbol.for("opencode.rex.resume.token")
+// Tests replace how the startup environment is read.
+const READ_STARTUP = Symbol.for("opencode.rex.resume.readStartup")
 const POLL_MS = 1000
 const SETTLE_MS = 5000
 const MAX_ID_BYTES = 256
@@ -48,11 +51,34 @@ export function sequence(report, token) {
   return `\x1b]7577;${report}:mac=${mac}\x1b\\`
 }
 
+// OpenCode 2.5 and later delete the token from process.env at startup, before plugins load, so
+// nothing OpenCode starts inherits it. The environment this process was started with still holds it,
+// and the system shows that to the same user, so read it from there. Only this process's own entry
+// is read, and nothing is passed on.
+export function tokenFrom(text) {
+  const match = /(?:^|\s)OSC7577_TOKEN=([A-Za-z0-9_-]{22,64})(?=\s|$)/.exec(text ?? "")
+  return match?.[1]
+}
+
+function startupToken() {
+  if (process.platform === "win32") return undefined
+  try {
+    const text = execFileSync("ps", ["-E", "-ww", "-o", "command=", "-p", String(process.pid)], {
+      encoding: "utf8",
+      timeout: 2000,
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+    return tokenFrom(text)
+  } catch {
+    return undefined
+  }
+}
+
 // The terminal puts the token in the environment of what it starts. A program that reports takes it
 // out of what it starts in turn, so a child can't register itself to come back instead. It is kept
 // here for when the plugin is set up again in the same process, such as after a config reload.
 function takeToken() {
-  const value = process.env[TOKEN_ENV] ?? globalThis[STASH]
+  const value = process.env[TOKEN_ENV] ?? globalThis[STASH] ?? (globalThis[READ_STARTUP] ?? startupToken)()
   if (typeof value !== "string" || !TOKEN.test(value)) return undefined
   globalThis[STASH] = value
   delete process.env[TOKEN_ENV]

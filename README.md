@@ -51,7 +51,7 @@ This plugin tells Rex, with the [Program Resume Protocol](https://www.superlogic
 
 Rex decides whether to resume. `rex config check` lists the rule, and the `resume.trust.opencode` setting in Rex's `init.lua` changes or removes it. To see what a restart would run for a pane, call `rex block call -b BLOCK program_resume_records`.
 
-This part works in any terminal that implements the protocol, which is how it finds out: the terminal sets `OSC7577_TOKEN`. As the protocol asks, the plugin takes that token out of the environment of what OpenCode starts afterwards. Pass `{ "resume": false }` as the plugin's options to turn it off.
+This part works in any terminal that implements the protocol, which is how it finds out: the terminal sets `OSC7577_TOKEN`. OpenCode 2.5 and later remove that token from their environment at startup, before plugins load, so the plugin reads it from the environment its own OpenCode process was started with (`ps -E` on that one process). It never passes the token on, and takes it out of the environment of what OpenCode starts afterwards, as the protocol asks. Pass `{ "resume": false }` as the plugin's options to turn it off.
 
 ## Drop the "OC | " title prefix
 
