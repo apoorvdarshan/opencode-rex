@@ -159,6 +159,54 @@ OpenCode hardcodes `OC | ` in front of the session title it sets as the terminal
 
 To keep OpenCode's title, leave that out and pass `{ "title": false }` as the plugin's options in the TypeScript app.
 
+## Optional: organize your Rex sessions
+
+This isn't part of the plugin, just a layout that works well with it. Automations pile up in the chats you work in, so give them a Rex session of their own:
+
+```text
+pinned         chats you always keep open
+threads        normal work chats
+automations    chats that only run automations
+├── my-app automations
+├── website automations
+└── weekly report
+```
+
+Each automation then writes in its own chat, with [banners](#banners-that-read-like-messages) under that chat's name, and you can close your work tabs without touching it. Automations run in OpenCode's background service, so they also keep going while their own tab is closed. You only miss the banners until you open it again.
+
+To set it up, give your agent this prompt:
+
+```text
+Organize my OpenCode chats in Rex into three sessions, one tab per chat:
+- pinned: chats I always keep open
+- threads: normal work chats
+- automations: chats that run automations
+
+Save these rules in my global AGENTS.md:
+1. Every automation belongs to a chat in the "automations" session, never
+   to the chat I'm working in, even if I ask for it there.
+2. Use one chat per project, named "<project> automations" and opened in
+   that project's folder. Use one chat per topic for everything else.
+   Reuse a chat if it exists. Otherwise create it and open it as a tab.
+3. Create the automation with that chat's session ID, then confirm it
+   belongs there and tell me which chat it is in.
+4. When a chat has no automations left and has been quiet for 2 days,
+   close its tab. Never delete the chat.
+
+How to do it:
+- Open a chat as a tab (use opencode or opencode-native, whichever I use):
+  rex window new -s automations --focus=false -c <folder> -- opencode-native --session <id>
+- The automation tool always uses the chat it is called from. To create one
+  for another chat, use `opencode api POST /api/experimental/automation`
+  with that chat's sessionID. An automation can only message a chat in its
+  own project folder.
+
+If I already have automations in other chats, list them and ask before
+moving them. Check that each copy matches before deleting the original.
+```
+
+Change the names and rules to suit you. `pinned` is optional.
+
 ## Credits
 
 The done/error status is adapted from [opencode-rex-status](https://github.com/martinmiglio/opencode-rex-status) by Martin Miglio (MIT). If you used that plugin, remove it from `cli.json` so the status isn't reported twice.
