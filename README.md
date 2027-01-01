@@ -15,25 +15,31 @@ Tested with Rex 1.0.2, `opencode-native` 0.1.0-preview.11 and OpenCode 2.7.0 on 
 
 ## Install
 
-### 1. Clone the plugin
+### 1. Add the plugin
 
 ```sh
-git clone https://github.com/apoorvdarshan/opencode-rex ~/.config/opencode/tui-plugins/opencode-rex
+opencode plugin add @apoorvdarshan/opencode-rex
 ```
 
-### 2. Add it to `~/.config/opencode/cli.json`
+With the Rust preview, run `opencode-native plugin add` instead. Both apps share the install.
+
+### 2. Set it up in `~/.config/opencode/cli.json`
+
+The command adds the package to `plugins`. Change that entry to the one below, and add the other two settings:
 
 ```json
 {
   "terminal": { "title": false },
   "experimental": { "terminal-results": true },
   "plugins": [
-    { "package": "./tui-plugins/opencode-rex", "options": { "status": false } }
+    { "package": "@apoorvdarshan/opencode-rex", "options": { "status": false } }
   ]
 }
 ```
 
-Point `package` at the folder, not at a file in it. Both apps read this file, and each loads its own part.
+Then restart OpenCode. To update later, run `opencode plugin update`.
+
+If you installed it by cloning this repository, replace your folder's path in `plugins` with the package name, so it isn't loaded twice. Running it from a clone still works: point `package` at the folder, not at a file in it.
 
 ### 3. `opencode-native` only: let Rex reopen it
 
