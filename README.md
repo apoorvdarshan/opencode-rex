@@ -1,8 +1,66 @@
 # opencode-rex
 
-Done/error status, session resume and clean tab titles for [OpenCode](https://opencode.ai) running inside [Rex](https://www.superlogical.com). Rex's own notifications then cover every state, your OpenCode tabs come back after Rex restarts, and they stay on their session when OpenCode's server restarts.
+Session resume, done/error status and clean tab titles for [OpenCode](https://opencode.ai) running inside [Rex](https://www.superlogical.com). Your OpenCode tabs come back on their own sessions after Rex or your Mac restarts.
 
-OpenCode already tells Rex when a session is working or blocked (waiting for a permission or an answer), over [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status). It never says done or error, so a finished session in a background tab looks idle. This plugin adds both. With it, Rex handles all of these:
+It works with both of OpenCode's terminal apps, and each needs something different from it:
+
+| | `opencode-native` (Rust preview) | `opencode` (TypeScript) |
+| --- | --- | --- |
+| Tabs come back after Rex restarts | Needs the [Rex rule](#3-opencode-native-only-let-rex-reopen-it) | This plugin |
+| Done and error status | Built in, [turn it on](#done-and-error-status) | Built in since 2.7, or this plugin |
+| Plain tab titles, no `OC \| ` | This plugin | This plugin |
+| Tab stays on its session when OpenCode's server restarts | Built in | This plugin |
+
+Tested with Rex 1.0.2, `opencode-native` 0.1.0-preview.11 and OpenCode 2.7.0 on macOS.
+
+## Install
+
+### 1. Clone the plugin
+
+```sh
+git clone https://github.com/apoorvdarshan/opencode-rex ~/.config/opencode/tui-plugins/opencode-rex
+```
+
+### 2. Add it to `~/.config/opencode/cli.json`
+
+```json
+{
+  "terminal": { "title": false },
+  "experimental": { "terminal-results": true },
+  "plugins": [
+    { "package": "./tui-plugins/opencode-rex", "options": { "status": false } }
+  ]
+}
+```
+
+Point `package` at the folder, not at a file in it. Both apps read this file, and each loads its own part.
+
+### 3. `opencode-native` only: let Rex reopen it
+
+Rex ships a resume rule for `opencode`, but not for `opencode-native`, so without this its tabs come back as empty shells. Add the rule in [`rex.lua`](rex.lua) to `~/.config/rex/init.lua`:
+
+```lua
+rex.set("resume.trust.opencode-native", {
+  command = { "opencode-native", "--session", rex.match.id },
+})
+```
+
+Then load it, which also covers the tabs you have open:
+
+```sh
+rex config reload
+```
+
+To check a tab, run `rex block call -b BLOCK program_resume_records`. It should say `"trusted":true`.
+
+## Done and error status
+
+OpenCode already tells Rex when a session is working or blocked (waiting for a permission or an answer), over [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status). By default it doesn't say done or error, so a finished session in a background tab looks idle. There are two ways to add both:
+
+- **OpenCode's own**, in `opencode-native` and OpenCode 2.7 or later: set `experimental.terminal-results` to `true`, as above. Keep this plugin's `"status": false` so a result isn't reported twice.
+- **This plugin's**, in the TypeScript app: leave out `terminal-results` and `"status": false`. Its notification also has a preview of the reply.
+
+With this plugin's status, Rex handles all of these:
 
 | Event | Rex notification | Tab |
 | --- | --- | --- |
@@ -13,34 +71,15 @@ OpenCode already tells Rex when a session is working or blocked (waiting for a p
 
 Turn on **Rex → Settings → Notifications → Program Activity → Show system notifications** to get the notifications. Rex sends them while you're away from Rex; while Rex is in front it shows the tab indicators instead.
 
-## Install
-
-1. Clone the plugin:
-
-   ```sh
-   git clone https://github.com/apoorvdarshan/opencode-rex ~/.config/opencode/tui-plugins/opencode-rex
-   ```
-
-2. Add it to `~/.config/opencode/cli.json`, and turn off OpenCode's built-in notifier so you don't get a second notification:
-
-   ```json
-   {
-     "plugins": [
-       "./tui-plugins/opencode-rex",
-       "-opencode.notifications"
-     ]
-   }
-   ```
-
-   Point `plugins` at the folder, not at the `.mjs` file.
-
-3. Open OpenCode in a new Rex tab.
+To avoid a second notification from OpenCode itself, add `"-opencode.notifications"` to `plugins`.
 
 The status part runs only inside Rex (when `REX_BLOCK` or `REX_SESSION` is set, or `TERM_PROGRAM` is `rex`). Pass `{ "force": true }` as the plugin's options to run it anyway, or `{ "status": false }` to turn it off.
 
 ## Sessions come back after Rex restarts
 
-Rex restores its tabs after an update, a crash or a reboot, and starts a program again when that program has told it how. OpenCode doesn't tell it, so an OpenCode tab comes back as an empty shell.
+`opencode-native` reports its own resume command and only needs the rule above. The rest of this section is about the TypeScript app.
+
+Rex restores its tabs after an update, a crash or a reboot, and starts a program again when that program has told it how. OpenCode's TypeScript app doesn't tell it, so its tab comes back as an empty shell.
 
 This plugin tells Rex, with the [Program Resume Protocol](https://www.superlogical.com/rex/docs/build/program-resume) (OSC 7577). It reports `opencode --session <id>` for the session on screen, which is the command Rex's built-in `opencode` resume rule trusts. After a restart, each tab reopens its own session.
 
@@ -55,6 +94,8 @@ This part works in any terminal that implements the protocol, which is how it fi
 
 ## Tabs stay on their session when OpenCode's server restarts
 
+This part is for the TypeScript app. `opencode-native` stayed on its session through repeated server restarts in testing.
+
 When OpenCode's background server restarts (an update, `opencode service restart`) or the connection drops, every open TUI reconnects and reads its session again. If that one read fails because the server is still starting, OpenCode leaves the session for the home screen, where your next prompt starts a new session ([#59542](https://github.com/anomalyco/opencode/issues/59542), [#63359](https://github.com/anomalyco/opencode/issues/63359)). The conversation is intact; the tab has only lost its place.
 
 This plugin puts the tab back. When the session on screen gives way to the home screen around a reconnect, it waits until the server answers for that session and returns to it, usually within a second.
@@ -68,7 +109,7 @@ Pass `{ "return": false }` as the plugin's options to turn it off. Once OpenCode
 
 ## Drop the "OC | " title prefix
 
-OpenCode hardcodes `OC | ` in front of the session title it sets as the terminal title, which Rex shows on every tab. Turn OpenCode's own title off in `cli.json` and this plugin sets the plain session title instead:
+OpenCode hardcodes `OC | ` in front of the session title it sets as the terminal title, which Rex shows on every tab. `opencode-native` also cuts the title to 37 characters. Turn OpenCode's own title off in `cli.json` and this plugin sets the plain session title instead, up to 60 characters, in both apps:
 
 ```json
 {
@@ -76,13 +117,13 @@ OpenCode hardcodes `OC | ` in front of the session title it sets as the terminal
 }
 ```
 
-To keep OpenCode's title, leave that out and pass `{ "title": false }` as the plugin's options.
+To keep OpenCode's title, leave that out and pass `{ "title": false }` as the plugin's options in the TypeScript app.
 
 ## Credits
 
 The done/error status is adapted from [opencode-rex-status](https://github.com/martinmiglio/opencode-rex-status) by Martin Miglio (MIT). If you used that plugin, remove it from `cli.json` so the status isn't reported twice.
 
-Requires OpenCode 2.2 or later. Staying on a session was tested with OpenCode 2.5.1; on a version that can't do it, that part stays off.
+The TypeScript part requires OpenCode 2.2 or later. Staying on a session was tested with OpenCode 2.5.1; on a version that can't do it, that part stays off.
 
 ## License
 

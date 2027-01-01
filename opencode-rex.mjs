@@ -9,14 +9,7 @@
 import rexResume from "./rex-resume.mjs"
 import rexStatus from "./rex-status.mjs"
 import sessionReturn from "./session-return.mjs"
-
-function oneLine(input) {
-  return String(input ?? "")
-    .replace(/```[\s\S]*?```/g, " [code] ")
-    .replace(/[`*_#>]+/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-}
+import { tabTitle } from "./title.js"
 
 export default {
   id: "opencode.rex",
@@ -42,9 +35,7 @@ export default {
           const route = context.ui.router.current()
           let next = "OpenCode"
           if (route.type === "session") {
-            const raw = context.data.session.get(route.sessionID)?.title
-            const text = oneLine(raw)
-            if (text && !/^(New|Child) session - \d{4}-/.test(text)) next = text.length > 60 ? text.slice(0, 59) + "…" : text
+            next = tabTitle(context.data.session.get(route.sessionID)?.title)
           } else if (route.type === "plugin" && route.name) {
             next = route.name
           }
