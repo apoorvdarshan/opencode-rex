@@ -1,6 +1,6 @@
 {
   "name": "@apoorvdarshan/opencode-rex",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "OpenCode in Rex: tabs reopen their sessions after a restart, done and error status, and clean tab titles. Works with opencode and opencode-native.",
   "author": "Apoorv Darshan",
   "license": "MIT",
@@ -17,6 +17,7 @@
   },
   "files": [
     "plugin.toml",
+    "banners.js",
     "init.js",
     "opencode-rex.mjs",
     "rex-resume.mjs",

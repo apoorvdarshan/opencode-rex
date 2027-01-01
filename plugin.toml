@@ -1,4 +1,4 @@
 id = "opencode.rex"
 name = "opencode-rex"
 contract = "2.0"
-description = "Plain session titles on Rex tabs"
+description = "Plain session titles and banners for Rex tabs"

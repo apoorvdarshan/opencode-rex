@@ -9,6 +9,7 @@ It works with both of OpenCode's terminal apps, and each needs something differe
 | Tabs come back after Rex restarts | Needs the [Rex rule](#3-opencode-native-only-let-rex-reopen-it) | This plugin |
 | Done and error status | Built in, [turn it on](#done-and-error-status) | Built in since 2.7, or this plugin |
 | Plain tab titles, no `OC \| ` | This plugin | This plugin |
+| Banners with the session's name and the reply | This plugin, [turn it on](#banners-that-read-like-messages) | Rex's own, with a reply preview |
 | Tab stays on its session when OpenCode's server restarts | Built in | This plugin |
 
 Tested with Rex 1.0.2, `opencode-native` 0.1.0-preview.11 and OpenCode 2.7.0 on macOS.
@@ -80,6 +81,39 @@ Turn on **Rex → Settings → Notifications → Program Activity → Show syste
 To avoid a second notification from OpenCode itself, add `"-opencode.notifications"` to `plugins`.
 
 The status part runs only inside Rex (when `REX_BLOCK` or `REX_SESSION` is set, or `TERM_PROGRAM` is `rex`). Pass `{ "force": true }` as the plugin's options to run it anyway, or `{ "status": false }` to turn it off.
+
+## Banners that read like messages
+
+This part is for `opencode-native`. Rex's own notification says `opencode - Done`. With this on, a banner has the session's name on top and what happened below it:
+
+| Event | Title | Text |
+| --- | --- | --- |
+| Session finished | Fix calorie header | Header now shows protein and carbs. |
+| Question asked | Post the launch video | Which cover should I use? |
+| Permission requested | Release notes | Needs permission: shell git push |
+| Session failed | Nightly report | Failed: usage limit reached |
+
+Rex adds the name of its session between the two lines, and its own icon. Only the tab that shows the session sends a banner. Requests that are approved automatically send none.
+
+1. In `cli.json`, turn on notifications, turn off OpenCode's own, and set `banners`:
+
+   ```json
+   {
+     "attention": { "notifications": true, "sound": false },
+     "plugins": [
+       "-opencode.notifications",
+       { "package": "@apoorvdarshan/opencode-rex", "options": { "status": false, "banners": true } }
+     ]
+   }
+   ```
+
+2. OpenCode doesn't know yet that Rex can show banners, so tell it in `~/.zshenv` (or your shell's equivalent), then reopen your tabs:
+
+   ```sh
+   [ "$TERM_PROGRAM" = rex ] && export OPENTUI_NOTIFICATION_PROTOCOL=osc777
+   ```
+
+3. In **Rex → Settings → Notifications**, keep **Terminal notifications** on, and turn off **Show system notifications** under Program Activity so you don't get two. Tab indicators and sounds are separate and stay on.
 
 ## Sessions come back after Rex restarts
 
